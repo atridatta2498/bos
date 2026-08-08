@@ -3,8 +3,9 @@
 
 // Database Configuration
 define('DB_HOST', 'localhost');
-define('DB_USER', 'vasavi_user');
-define('DB_PASS', 'StrongPass123!'); // As per current setup
+define('DB_PORT', '3307');
+define('DB_USER', 'root');
+define('DB_PASS', ''); // As per current setup
 define('DB_NAME', 'best_outgoing');
 
 // Encryption Configuration

@@ -3,8 +3,10 @@
 require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/crypto.php';
 
-// Prevent warnings from corrupting PDF output
-error_reporting(0);
+// Prevent warnings from corrupting PDF output but log them
+ini_set('log_errors', 1);
+ini_set('error_log', __DIR__ . '/../../pdf_error.log');
+error_reporting(E_ALL);
 ini_set('display_errors', 0);
 
 // DEBUG LOGGING
@@ -150,7 +152,13 @@ if ($user['profile_photo']) {
             file_put_contents($tempPhoto, $imgData);
             // Adjusted Y position to account for the new header image
             $currentY = $pdf->GetY() + 5;
-            $pdf->Image($tempPhoto, 160, $currentY, 30);
+            $supportedExts = ['jpg', 'jpeg', 'png', 'gif'];
+            if (in_array(strtolower($ext), $supportedExts)) {
+                $pdf->Image($tempPhoto, 160, $currentY, 30);
+            } else {
+                $pdf->SetXY(160, $currentY);
+                $pdf->Cell(30, 10, 'Invalid Photo Format', 1, 0, 'C');
+            }
         } catch (Exception $e) {}
     }
 }
@@ -342,7 +350,14 @@ if (!empty($user['signature_path'])) {
 
 // Draw Student Signature Image if exists
 if ($tempSig) {
-    $pdf->Image($tempSig, 15, $currentY, 0, 20); // Fixed height 20mm to prevent overlap
+    $sigExt = pathinfo($tempSig, PATHINFO_EXTENSION);
+    $supportedExts = ['jpg', 'jpeg', 'png', 'gif'];
+    if (in_array(strtolower($sigExt), $supportedExts)) {
+        $pdf->Image($tempSig, 15, $currentY, 0, 20); // Fixed height 20mm to prevent overlap
+    } else {
+        $pdf->SetXY(15, $currentY);
+        $pdf->Cell(40, 20, '[Invalid Signature Format]', 0, 0, 'L');
+    }
 }
 
 // Labels Section

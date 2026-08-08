@@ -58,10 +58,30 @@ if ($method === 'POST') {
 
         $user = db_get("SELECT * FROM users WHERE email = ? OR roll_number = ?", [$email, $email]);
 
-        if (!$user || $password !== $user['password']) {
+        if (!$user) {
             http_response_code(400);
             echo json_encode(['error' => 'Invalid email or password']);
             exit;
+        }
+
+        $storedPassword = (string) ($user['password'] ?? '');
+        $passwordInfo = password_get_info($storedPassword);
+        $isHashedPassword = !empty($passwordInfo['algo']);
+        $isPasswordValid = $isHashedPassword
+            ? password_verify($password, $storedPassword)
+            : hash_equals($storedPassword, $password);
+
+        if (!$isPasswordValid) {
+            http_response_code(400);
+            echo json_encode(['error' => 'Invalid email or password']);
+            exit;
+        }
+
+        // Upgrade legacy plaintext passwords to secure hashes after successful login.
+        if (!$isHashedPassword) {
+            $newHash = password_hash($password, PASSWORD_DEFAULT);
+            db_run("UPDATE users SET password = ? WHERE id = ?", [$newHash, $user['id']]);
+            $user['password'] = $newHash;
         }
 
         if ($role) {
